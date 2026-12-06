@@ -4,12 +4,14 @@ import path from 'node:path';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import dotenv from 'dotenv';
 import express, { type NextFunction, type Request, type Response } from 'express';
-import { createServer as createViteServer } from 'vite';
 
 dotenv.config();
 
 const PORT = 3000;
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+const BUNDLED_STORE_PATH = path.resolve(process.cwd(), 'data', 'store.json');
+// Vercel's filesystem is read-only except /tmp, which is per-instance and
+// temporary: data written there is lost when the instance is recycled.
+const DATA_DIR = process.env.VERCEL ? '/tmp/faberlic-data' : path.resolve(process.cwd(), 'data');
 const STORE_PATH = path.resolve(DATA_DIR, 'store.json');
 const IN_MEMORY_SESSION_SECRET = crypto.randomBytes(32).toString('hex');
 
@@ -450,6 +452,9 @@ function readStore(): StoreData {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
+  if (!fs.existsSync(STORE_PATH) && STORE_PATH !== BUNDLED_STORE_PATH && fs.existsSync(BUNDLED_STORE_PATH)) {
+    fs.copyFileSync(BUNDLED_STORE_PATH, STORE_PATH);
+  }
   if (!fs.existsSync(STORE_PATH)) {
     const initial = createDefaultStore();
     writeStore(initial);
@@ -619,7 +624,7 @@ function toPublicTelegram(store: StoreData) {
   };
 }
 
-async function startServer() {
+export function createApp() {
   const app = express();
   app.use(express.json({ limit: '1mb' }));
 
@@ -1336,7 +1341,13 @@ ${catalogContext}`;
     }
   });
 
+  return app;
+}
+
+async function startServer() {
+  const app = createApp();
   if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -1355,4 +1366,6 @@ ${catalogContext}`;
   });
 }
 
-startServer();
+if (!process.env.VERCEL) {
+  startServer();
+}
