@@ -1,0 +1,6 @@
+{
+  "name": "FABERLIC — Красота, здоровье и возможности",
+  "description": "Премиальный бутик-каталог и бизнес-платформа FABERLIC: кислородная косметика, парфюмерия, БАДы Molecular Force, одежда, аксессуары и товары для дома.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

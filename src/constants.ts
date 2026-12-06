@@ -1,0 +1,56 @@
+import { CatalogLanguageLinks, ProductCategory } from './types';
+
+export const WHATSAPP_NUMBER_DISPLAY = '+996 555 207 292';
+export const WHATSAPP_NUMBER_RAW = '996555207292';
+export const INSTAGRAM_URL = 'https://www.instagram.com/zaina_bekova/';
+
+export const DEFAULT_CATALOG_LINKS: CatalogLanguageLinks = {
+  ru: 'https://faberlic.com/ru',
+  ky: 'https://faberlic.com/ky',
+  tr: 'https://faberlic.com/tr',
+  kk: 'https://faberlic.com/kk',
+  uz: 'https://faberlic.com/uz',
+};
+
+export const HERO_IMAGE = '/src/assets/images/hero_luxury_faberlic_1796237091107.jpg';
+
+export const CATEGORY_IMAGES: Record<ProductCategory, string> = {
+  skincare: '/src/assets/images/cat_skincare_oxygen_1796237092202.jpg',
+  perfumery: '/src/assets/images/cat_perfumery_gold_1796237092289.jpg',
+  cosmetics: '/src/assets/images/cat_cosmetics_glam_1796237091574.jpg',
+  supplements: '/src/assets/images/cat_supplements_wellness_1796237092948.jpg',
+  clothing: '/src/assets/images/cat_home_fashion_1796237092710.jpg',
+  accessories: '/src/assets/images/cat_home_fashion_1796237092710.jpg',
+  home: '/src/assets/images/cat_home_fashion_1796237092710.jpg',
+};
+
+export const IMAGE_PRESETS = [
+  {
+    label: 'Кислородный уход (Global Oxygen)',
+    url: '/src/assets/images/cat_skincare_oxygen_1796237092202.jpg',
+  },
+  {
+    label: 'Парфюмерия (Crystal & Gold)',
+    url: '/src/assets/images/cat_perfumery_gold_1796237092289.jpg',
+  },
+  {
+    label: 'Декоративная косметика (Glam Team)',
+    url: '/src/assets/images/cat_cosmetics_glam_1796237091574.jpg',
+  },
+  {
+    label: 'БАДы и здоровье (Molecular Force)',
+    url: '/src/assets/images/cat_supplements_wellness_1796237092948.jpg',
+  },
+  {
+    label: 'Одежда, аксессуары и дом',
+    url: '/src/assets/images/cat_home_fashion_1796237092710.jpg',
+  },
+  {
+    label: 'Главный имиджевый кадр',
+    url: '/src/assets/images/hero_luxury_faberlic_1796237091107.jpg',
+  },
+];
+
+export function buildWhatsAppUrl(message: string): string {
+  return `https://wa.me/${WHATSAPP_NUMBER_RAW}?text=${encodeURIComponent(message)}`;
+}
