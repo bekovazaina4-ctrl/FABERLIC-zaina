@@ -6,6 +6,7 @@ import { CartDrawer } from './components/CartDrawer';
 import { ConsultModal } from './components/ConsultModal';
 import { Footer } from './components/Footer';
 import { Navbar } from './components/Navbar';
+import { NewsTicker } from './components/NewsTicker';
 import { ProductDetailModal } from './components/ProductDetailModal';
 import { DEFAULT_CATALOG_LINKS } from './constants';
 import { TRANSLATIONS } from './i18n/translations';
@@ -185,6 +186,7 @@ export default function App() {
           </span>
         </div>
       )}
+      <NewsTicker language={language} />
       <Navbar
         currentPage={currentPage}
         onNavigate={navigate}
