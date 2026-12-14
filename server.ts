@@ -625,7 +625,51 @@ async function callTelegramApi(
   return data;
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+// Email notifications through Resend (https://resend.com). Configured with
+// RESEND_API_KEY and NOTIFY_EMAIL (comma-separated list allowed); RESEND_FROM
+// is optional and needs a domain verified in Resend. Without a verified
+// domain, onboarding@resend.dev can only send to the Resend account's email.
+async function notifyEmailAdmin(text: string): Promise<void> {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const to = (process.env.NOTIFY_EMAIL ?? '')
+    .split(',')
+    .map((v) => v.trim())
+    .filter(Boolean);
+  if (!apiKey || to.length === 0) return;
+  const from = process.env.RESEND_FROM?.trim() || 'FABERLIC <onboarding@resend.dev>';
+  const subject = text.split('\n')[0].slice(0, 150);
+  const html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1C1917">
+<h2 style="margin:0 0 12px;font-size:18px;color:#9A732C">${escapeHtml(subject)}</h2>
+<pre style="font-family:inherit;white-space:pre-wrap;margin:0">${escapeHtml(text.split('\n').slice(1).join('\n').trim())}</pre>
+</div>`;
+  try {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from, to, subject, text, html }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) {
+      console.error('Resend error', response.status, (await response.text()).slice(0, 300));
+    }
+  } catch (err) {
+    console.error('Resend request failed', err instanceof Error ? err.message : err);
+  }
+}
+
 async function notifyTelegramAdmin(store: StoreData, text: string): Promise<void> {
+  await Promise.allSettled([sendTelegramNotification(store, text), notifyEmailAdmin(text)]);
+}
+
+async function sendTelegramNotification(store: StoreData, text: string): Promise<void> {
   if (!store.telegram.enabled || !store.telegram.botToken || !store.telegram.adminChatId) {
     return;
   }
