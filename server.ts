@@ -448,7 +448,26 @@ function normalizeCatalogLinks(raw: unknown): Record<SupportedLang, string> {
   return result;
 }
 
+// Telegram settings from environment variables (e.g. Vercel project settings)
+// take precedence over the JSON store, which is not persistent on Vercel.
+function applyTelegramEnv(store: StoreData): StoreData {
+  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  const chatId = process.env.TELEGRAM_ADMIN_CHAT_ID?.trim();
+  const username = process.env.TELEGRAM_BOT_USERNAME?.trim().replace(/^@/, '');
+  if (token) {
+    store.telegram.botToken = token;
+    store.telegram.enabled = true;
+  }
+  if (chatId) store.telegram.adminChatId = chatId;
+  if (username) store.telegram.botUsername = username;
+  return store;
+}
+
 function readStore(): StoreData {
+  return applyTelegramEnv(readStoreFile());
+}
+
+function readStoreFile(): StoreData {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
@@ -488,8 +507,14 @@ function writeStore(data: StoreData): void {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
+  // Never write an env-provided bot token into the store file (it is in git).
+  const envToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  const toWrite =
+    envToken && data.telegram.botToken === envToken
+      ? { ...data, telegram: { ...data.telegram, botToken: '' } }
+      : data;
   const tmpPath = `${STORE_PATH}.tmp`;
-  fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), 'utf8');
+  fs.writeFileSync(tmpPath, JSON.stringify(toWrite, null, 2), 'utf8');
   fs.renameSync(tmpPath, STORE_PATH);
 }
 
