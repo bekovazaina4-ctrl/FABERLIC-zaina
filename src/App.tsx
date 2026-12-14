@@ -321,6 +321,7 @@ export default function App() {
         onRemove={handleRemoveFromCart}
         onClearCart={() => setCart([])}
         t={t}
+        language={language}
       />
 
       <ConsultModal

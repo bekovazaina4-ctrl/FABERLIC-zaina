@@ -1,8 +1,9 @@
-import { CheckCircle2, MessageCircle, Minus, Plus, Trash2, X } from 'lucide-react';
+import { Check, CheckCircle2, Copy, Download, MessageCircle, Minus, Plus, Trash2, X } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import { buildWhatsAppUrl } from '../constants';
+import { PAYMENT, PAYMENT_PHONE, PAYMENT_QR_URL } from '../i18n/payment';
 import { TranslationBundle } from '../i18n/translations';
-import { CartItem } from '../types';
+import { CartItem, LanguageCode } from '../types';
 
 interface CartDrawerProps {
   open: boolean;
@@ -12,6 +13,7 @@ interface CartDrawerProps {
   onRemove: (productId: string) => void;
   onClearCart: () => void;
   t: TranslationBundle;
+  language: LanguageCode;
 }
 
 export function CartDrawer({
@@ -22,6 +24,7 @@ export function CartDrawer({
   onRemove,
   onClearCart,
   t,
+  language,
 }: CartDrawerProps) {
   const [customerName, setCustomerName] = useState('');
   const [phone, setPhone] = useState('');
@@ -32,6 +35,9 @@ export function CartDrawer({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [confirmedOrderNumber, setConfirmedOrderNumber] = useState<string | null>(null);
+  const [confirmedTotal, setConfirmedTotal] = useState(0);
+  const [phoneCopied, setPhoneCopied] = useState(false);
+  const pay = PAYMENT[language];
 
   if (!open) return null;
 
@@ -74,6 +80,7 @@ export function CartDrawer({
         setError(data.error || 'Не удалось оформить заказ.');
       } else {
         setConfirmedOrderNumber(data.order.orderNumber);
+        setConfirmedTotal(Number(data.order.totalAmount) || subtotal);
         onClearCart();
         setCustomerName('');
         setPhone('');
@@ -122,6 +129,62 @@ export function CartDrawer({
                 {t.cart.orderSuccessNumber}{' '}
                 <strong className="text-[#1C1917] tabular-nums">{confirmedOrderNumber}</strong>
               </p>
+
+              <div className="border border-[#E6DEC8] bg-white p-5 space-y-4">
+                <h4 className="font-display text-xl font-semibold text-[#1C1917]">{pay.title}</h4>
+                <div className="flex items-baseline justify-between gap-3 border-b border-[#EFE8D8] pb-3">
+                  <span className="text-sm text-[#57534E]">{pay.amount}</span>
+                  <strong className="text-2xl text-[#1C1917] tabular-nums">{confirmedTotal} сом</strong>
+                </div>
+                <img
+                  src={PAYMENT_QR_URL}
+                  alt={`${pay.title}: QR`}
+                  className="mx-auto w-full max-w-[260px] border border-[#EFE8D8]"
+                />
+                <p className="text-xs leading-relaxed text-[#57534E]">{pay.scanHint}</p>
+                <p className="text-xs text-[#57534E]">
+                  {pay.orderNote}: <strong className="text-[#1C1917]">{confirmedOrderNumber}</strong>
+                </p>
+                <a
+                  href={PAYMENT_QR_URL}
+                  download="faberlic-mbank-qr.png"
+                  className="flex h-10 w-full items-center justify-center gap-2 border border-[#1C1917] text-xs font-semibold text-[#1C1917] hover:bg-[#F5F0E8]"
+                >
+                  <Download className="h-4 w-4" />
+                  {pay.download}
+                </a>
+                <div className="space-y-1.5">
+                  <p className="text-xs text-[#57534E]">{pay.orPhone} (MBank):</p>
+                  <div className="flex items-center justify-between gap-2 border border-[#EFE8D8] bg-[#FDFBF7] px-3 py-2">
+                    <span className="text-sm font-semibold text-[#1C1917] tabular-nums">{PAYMENT_PHONE}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(PAYMENT_PHONE.replace(/\s/g, '')).then(
+                          () => {
+                            setPhoneCopied(true);
+                            window.setTimeout(() => setPhoneCopied(false), 2000);
+                          },
+                          () => undefined
+                        );
+                      }}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#9A732C] hover:text-[#7D5C21]"
+                    >
+                      {phoneCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                      {phoneCopied ? pay.copied : pay.copy}
+                    </button>
+                  </div>
+                </div>
+                <a
+                  href={buildWhatsAppUrl(`Здравствуйте! Оплатил(а) заказ ${confirmedOrderNumber} на сумму ${confirmedTotal} сом. Отправляю чек.`)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex h-10 w-full items-center justify-center gap-2 bg-[#25D366] text-xs font-semibold text-white hover:bg-[#1EB257]"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  {pay.sendReceipt}
+                </a>
+              </div>
               <button
                 type="button"
                 onClick={() => {
