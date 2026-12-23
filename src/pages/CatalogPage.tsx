@@ -4,12 +4,13 @@ import { CatalogFlipbook } from '../components/CatalogFlipbook';
 import { OfficialCatalogs } from '../components/OfficialCatalogs';
 import { ProductCard } from '../components/ProductCard';
 import { TranslationBundle } from '../i18n/translations';
-import { CatalogLanguageLinks, LanguageCode, Product, ProductCategory } from '../types';
+import { CatalogLanguageLinks, LanguageCode, LiveCatalog, Product, ProductCategory } from '../types';
 
 interface CatalogPageProps {
   t: TranslationBundle;
   language: LanguageCode;
   products: Product[];
+  officialCatalogs: LiveCatalog[] | null;
   catalogLinks: CatalogLanguageLinks;
   onAddToCart: (product: Product) => void;
   onOpenDetail: (product: Product) => void;
@@ -30,6 +31,7 @@ export function CatalogPage({
   t,
   language,
   products,
+  officialCatalogs,
   catalogLinks,
   onAddToCart,
   onOpenDetail,
@@ -75,7 +77,7 @@ export function CatalogPage({
       </div>
 
       <div className="mt-10">
-        <OfficialCatalogs language={language} />
+        <OfficialCatalogs language={language} live={officialCatalogs} />
       </div>
 
       {/* Interactive 5-Language Page-Flipping Catalog */}

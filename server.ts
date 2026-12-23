@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import dotenv from 'dotenv';
+import { liveCatalogs, syncCatalog, withLivePrices } from './catalogSync.js';
 import express, { type NextFunction, type Request, type Response } from 'express';
 
 dotenv.config();
@@ -131,7 +132,7 @@ const INITIAL_PRODUCTS: StoreProduct[] = [
     "series": "PDRN",
     "price": 1049,
     "volume": "",
-    "description": "Товар из каталога Faberlic №18/2026 (Кыргызстан).",
+    "description": "Оригинальная продукция из действующего каталога Faberlic.",
     "image": "https://images.faberlic.com/imo/transform/profile=w480/product/prod/product/01080201-097434/80938bea.jpg",
     "inStock": true,
     "featured": true
@@ -144,7 +145,7 @@ const INITIAL_PRODUCTS: StoreProduct[] = [
     "series": "PDRN",
     "price": 735,
     "volume": "",
-    "description": "Товар из каталога Faberlic №18/2026 (Кыргызстан).",
+    "description": "Оригинальная продукция из действующего каталога Faberlic.",
     "image": "https://images.faberlic.com/imo/transform/profile=w480/product/prod/product/01080201-097436/036678a2.jpg",
     "inStock": true,
     "featured": false
@@ -157,7 +158,7 @@ const INITIAL_PRODUCTS: StoreProduct[] = [
     "series": "Expert",
     "price": 525,
     "volume": "",
-    "description": "Товар из каталога Faberlic №18/2026 (Кыргызстан).",
+    "description": "Оригинальная продукция из действующего каталога Faberlic.",
     "image": "https://images.faberlic.com/imo/transform/profile=w480/product/prod/product/01080101-056367/da8f6d25.jpg",
     "inStock": true,
     "featured": false
@@ -170,7 +171,7 @@ const INITIAL_PRODUCTS: StoreProduct[] = [
     "series": "Illuminating Skin",
     "price": 1049,
     "volume": "",
-    "description": "Товар из каталога Faberlic №18/2026 (Кыргызстан).",
+    "description": "Оригинальная продукция из действующего каталога Faberlic.",
     "image": "https://images.faberlic.com/imo/transform/profile=w480/product/prod/product/01080201-050944/163df277.jpg",
     "inStock": true,
     "featured": false
@@ -183,7 +184,7 @@ const INITIAL_PRODUCTS: StoreProduct[] = [
     "series": "HyaluronCa",
     "price": 419,
     "volume": "",
-    "description": "Товар из каталога Faberlic №18/2026 (Кыргызстан).",
+    "description": "Оригинальная продукция из действующего каталога Faberlic.",
     "image": "https://images.faberlic.com/imo/transform/profile=w480/product/prod/product/01080201-027398/4f6c908b.jpg",
     "inStock": true,
     "featured": false
@@ -196,7 +197,7 @@ const INITIAL_PRODUCTS: StoreProduct[] = [
     "series": "Aora",
     "price": 1575,
     "volume": "",
-    "description": "Товар из каталога Faberlic №18/2026 (Кыргызстан).",
+    "description": "Оригинальная продукция из действующего каталога Faberlic.",
     "image": "https://images.faberlic.com/imo/transform/profile=w480/product/prod/product/010501-105913/3a8fe5d2.jpg",
     "inStock": true,
     "featured": true
@@ -209,7 +210,7 @@ const INITIAL_PRODUCTS: StoreProduct[] = [
     "series": "Aora",
     "price": 1365,
     "volume": "",
-    "description": "Товар из каталога Faberlic №18/2026 (Кыргызстан).",
+    "description": "Оригинальная продукция из действующего каталога Faberlic.",
     "image": "https://images.faberlic.com/imo/transform/profile=w480/product/prod/product/010501-092092/222c0e11.jpg",
     "inStock": true,
     "featured": false
@@ -222,7 +223,7 @@ const INITIAL_PRODUCTS: StoreProduct[] = [
     "series": "Viking",
     "price": 2099,
     "volume": "",
-    "description": "Товар из каталога Faberlic №18/2026 (Кыргызстан).",
+    "description": "Оригинальная продукция из действующего каталога Faberlic.",
     "image": "https://images.faberlic.com/imo/transform/profile=w480/product/prod/product/010502-032692/1fee6edb.jpg",
     "inStock": true,
     "featured": false
@@ -235,7 +236,7 @@ const INITIAL_PRODUCTS: StoreProduct[] = [
     "series": "Big City Lash",
     "price": 205,
     "volume": "",
-    "description": "Товар из каталога Faberlic №18/2026 (Кыргызстан).",
+    "description": "Оригинальная продукция из действующего каталога Faberlic.",
     "image": "https://images.faberlic.com/imo/transform/profile=w480/product/prod/product/01020104-105325/8cacf00b.jpg",
     "inStock": true,
     "featured": true
@@ -248,7 +249,7 @@ const INITIAL_PRODUCTS: StoreProduct[] = [
     "series": "Hyaluronic Makeup",
     "price": 209,
     "volume": "",
-    "description": "Товар из каталога Faberlic №18/2026 (Кыргызстан).",
+    "description": "Оригинальная продукция из действующего каталога Faberlic.",
     "image": "https://images.faberlic.com/imo/transform/profile=w480/product/prod/product/01020104-065452/f5fce2be.jpg",
     "inStock": true,
     "featured": false
@@ -261,7 +262,7 @@ const INITIAL_PRODUCTS: StoreProduct[] = [
     "series": "GlamShine",
     "price": 189,
     "volume": "",
-    "description": "Товар из каталога Faberlic №18/2026 (Кыргызстан). Несколько вариантов: уточните оттенок или размер при заказе.",
+    "description": "Оригинальная продукция из действующего каталога Faberlic. Несколько вариантов: уточните оттенок или размер при заказе.",
     "image": "https://images.faberlic.com/imo/transform/profile=w480/product/prod/product/0199-016457/bdbc68ae.jpg",
     "inStock": true,
     "featured": false
@@ -274,7 +275,7 @@ const INITIAL_PRODUCTS: StoreProduct[] = [
     "series": "It’s Collagen",
     "price": 399,
     "volume": "",
-    "description": "Товар из каталога Faberlic №18/2026 (Кыргызстан). Несколько вариантов: уточните оттенок или размер при заказе.",
+    "description": "Оригинальная продукция из действующего каталога Faberlic. Несколько вариантов: уточните оттенок или размер при заказе.",
     "image": "https://images.faberlic.com/imo/transform/profile=w480/product/prod/product/0199-104775/e2561a1d.jpg",
     "inStock": true,
     "featured": false
@@ -287,7 +288,7 @@ const INITIAL_PRODUCTS: StoreProduct[] = [
     "series": "Molecular Force",
     "price": 1889,
     "volume": "",
-    "description": "Товар из каталога Faberlic №18/2026 (Кыргызстан). БАД, не является лекарственным средством.",
+    "description": "Оригинальная продукция из действующего каталога Faberlic. БАД, не является лекарственным средством.",
     "image": "https://images.faberlic.com/imo/transform/profile=w480/product/prod/product/011006-068937/82fa2aef.jpg",
     "inStock": true,
     "featured": false
@@ -300,7 +301,7 @@ const INITIAL_PRODUCTS: StoreProduct[] = [
     "series": "Molecular Force",
     "price": 1995,
     "volume": "",
-    "description": "Товар из каталога Faberlic №18/2026 (Кыргызстан). БАД, не является лекарственным средством.",
+    "description": "Оригинальная продукция из действующего каталога Faberlic. БАД, не является лекарственным средством.",
     "image": "https://images.faberlic.com/imo/transform/profile=w480/product/prod/product/011006-068932/ac1ecfc9.jpg",
     "inStock": true,
     "featured": false
@@ -313,7 +314,7 @@ const INITIAL_PRODUCTS: StoreProduct[] = [
     "series": "Faberlic Fashion",
     "price": 1449,
     "volume": "",
-    "description": "Товар из каталога Faberlic №18/2026 (Кыргызстан).",
+    "description": "Оригинальная продукция из действующего каталога Faberlic.",
     "image": "https://images.faberlic.com/imo/transform/profile=w480/product/prod/product/0115-094989/a6cdf5f5.jpg",
     "inStock": true,
     "featured": true
@@ -326,7 +327,7 @@ const INITIAL_PRODUCTS: StoreProduct[] = [
     "series": "Faberlic Fashion",
     "price": 1449,
     "volume": "",
-    "description": "Товар из каталога Faberlic №18/2026 (Кыргызстан).",
+    "description": "Оригинальная продукция из действующего каталога Faberlic.",
     "image": "https://images.faberlic.com/imo/transform/profile=w480/product/prod/product/0115-094990/e722cb99.jpg",
     "inStock": true,
     "featured": false
@@ -339,7 +340,7 @@ const INITIAL_PRODUCTS: StoreProduct[] = [
     "series": "Faberlic Fashion",
     "price": 1449,
     "volume": "",
-    "description": "Товар из каталога Faberlic №18/2026 (Кыргызстан). Несколько вариантов: уточните оттенок или размер при заказе.",
+    "description": "Оригинальная продукция из действующего каталога Faberlic. Несколько вариантов: уточните оттенок или размер при заказе.",
     "image": "https://images.faberlic.com/imo/transform/profile=w480/product/prod/product/0199-100639/221d4c39.jpg",
     "inStock": true,
     "featured": false
@@ -352,7 +353,7 @@ const INITIAL_PRODUCTS: StoreProduct[] = [
     "series": "Faberlic Accessories",
     "price": 735,
     "volume": "",
-    "description": "Товар из каталога Faberlic №18/2026 (Кыргызстан).",
+    "description": "Оригинальная продукция из действующего каталога Faberlic.",
     "image": "https://images.faberlic.com/imo/transform/profile=w480/product/prod/product/011008-108767/f25c73fb.jpg",
     "inStock": true,
     "featured": true
@@ -365,7 +366,7 @@ const INITIAL_PRODUCTS: StoreProduct[] = [
     "series": "Faberlic Accessories",
     "price": 3865,
     "volume": "",
-    "description": "Товар из каталога Faberlic №18/2026 (Кыргызстан).",
+    "description": "Оригинальная продукция из действующего каталога Faberlic.",
     "image": "https://images.faberlic.com/imo/transform/profile=w480/product/prod/product/02060501-094686/0cf3351b.jpg",
     "inStock": true,
     "featured": false
@@ -378,7 +379,7 @@ const INITIAL_PRODUCTS: StoreProduct[] = [
     "series": "Faberlic Home",
     "price": 459,
     "volume": "",
-    "description": "Товар из каталога Faberlic №18/2026 (Кыргызстан).",
+    "description": "Оригинальная продукция из действующего каталога Faberlic.",
     "image": "https://images.faberlic.com/imo/transform/profile=w480/product/prod/product/011009-093018/7ffbf862.jpg",
     "inStock": true,
     "featured": false
@@ -391,7 +392,7 @@ const INITIAL_PRODUCTS: StoreProduct[] = [
     "series": "Aromatherapy",
     "price": 345,
     "volume": "",
-    "description": "Товар из каталога Faberlic №18/2026 (Кыргызстан).",
+    "description": "Оригинальная продукция из действующего каталога Faberlic.",
     "image": "https://images.faberlic.com/imo/transform/profile=w480/product/prod/product/011009-097805/41aa6162.jpg",
     "inStock": true,
     "featured": false
@@ -473,188 +474,6 @@ const INITIAL_PRODUCTS: StoreProduct[] = [
     "image": "https://images.faberlic.com/imo/transform/profile=w480/product/prod/product/011009-094137/1579ec2f.jpg",
     "inStock": true,
     "featured": false
-  },
-  {
-    "id": "prod-5796",
-    "article": "5796",
-    "name": "Кислородный увлажняющий крем для лица Global Oxygen",
-    "category": "skincare",
-    "series": "Global Oxygen",
-    "price": 839,
-    "volume": "50 мл",
-    "description": "Интенсивно увлажняет кожу и активизирует клеточное дыхание благодаря запатентованному кислородному комплексу Novaftem-O2 и технологии Never Stop Energy.",
-    "image": "/src/assets/images/cat_skincare_oxygen_1796237092202.jpg",
-    "inStock": true,
-    "featured": false
-  },
-  {
-    "id": "prod-5797",
-    "article": "5797",
-    "name": "Кислородный питательный крем для лица Global Oxygen",
-    "category": "skincare",
-    "series": "Global Oxygen",
-    "price": 839,
-    "volume": "50 мл",
-    "description": "Питательная формула для восстановления защитного барьера, повышения упругости и сияния кожи в течение всего дня.",
-    "image": "/src/assets/images/cat_skincare_oxygen_1796237092202.jpg",
-    "inStock": true,
-    "featured": false
-  },
-  {
-    "id": "prod-5792",
-    "article": "5792",
-    "name": "Кислородный крем для век Global Oxygen",
-    "category": "skincare",
-    "series": "Global Oxygen",
-    "price": 525,
-    "volume": "15 мл",
-    "description": "Деликатно ухаживает за нежной кожей вокруг глаз, уменьшает следы усталости и повышает тонус.",
-    "image": "/src/assets/images/cat_skincare_oxygen_1796237092202.jpg",
-    "inStock": true,
-    "featured": false
-  },
-  {
-    "id": "prod-5795",
-    "article": "5795",
-    "name": "Кислородный мусс для глубокого очищения лица",
-    "category": "skincare",
-    "series": "Global Oxygen",
-    "price": 419,
-    "volume": "75 мл",
-    "description": "Воздушный мусс бережно очищает поры от загрязнений и макияжа, сохраняя естественный уровень увлажнённости кожи.",
-    "image": "/src/assets/images/cat_skincare_oxygen_1796237092202.jpg",
-    "inStock": true,
-    "featured": false
-  },
-  {
-    "id": "prod-3030",
-    "article": "3030",
-    "name": "Парфюмерная вода для женщин Renata",
-    "category": "perfumery",
-    "series": "Renata",
-    "price": 2099,
-    "volume": "60 мл",
-    "description": "Изысканная цветочно-фруктовая композиция с нотами красного яблока, орхидеи, розы и благородного кашемирового дерева, созданная французским парфюмером Алиенор Массене.",
-    "image": "/src/assets/images/cat_perfumery_gold_1796237092289.jpg",
-    "inStock": true,
-    "featured": false
-  },
-  {
-    "id": "prod-3047",
-    "article": "3047",
-    "name": "Парфюмерная вода Renata Secret",
-    "category": "perfumery",
-    "series": "Renata",
-    "price": 1049,
-    "volume": "30 мл",
-    "description": "Чувственный цветочно-зелёный аромат с аккордами бергамота, зелёного инжира, водяной лилии и золотой амбры.",
-    "image": "/src/assets/images/cat_perfumery_gold_1796237092289.jpg",
-    "inStock": true,
-    "featured": false
-  },
-  {
-    "id": "prod-5238",
-    "article": "5238",
-    "name": "Объёмная тушь для ресниц First Class",
-    "category": "cosmetics",
-    "series": "Glam Team",
-    "price": 419,
-    "volume": "10 мл",
-    "description": "Создаёт выразительный панорамный объём и чёткое разделение ресниц с первого касания благодаря прямой фибровой щёточке.",
-    "image": "/src/assets/images/cat_cosmetics_glam_1796237091574.jpg",
-    "inStock": true,
-    "featured": false
-  },
-  {
-    "id": "prod-50220",
-    "article": "50220",
-    "name": "Тушь для бровей Glam Outfit",
-    "category": "cosmetics",
-    "series": "Glam Team",
-    "price": 315,
-    "volume": "5.5 мл",
-    "description": "Фиксирует форму бровей, придаёт естественную густоту и стойкий натуральный оттенок без утяжеления.",
-    "image": "/src/assets/images/cat_cosmetics_glam_1796237091574.jpg",
-    "inStock": true,
-    "featured": false
-  },
-  {
-    "id": "prod-40461",
-    "article": "40461",
-    "name": "Жидкая матовая губная помада Stay.True",
-    "category": "cosmetics",
-    "series": "Glam Team",
-    "price": 209,
-    "volume": "4 мл",
-    "description": "Невесомое бархатное покрытие с высокой пигментацией и комфортной стойкостью в течение всего дня.",
-    "image": "/src/assets/images/cat_cosmetics_glam_1796237091574.jpg",
-    "inStock": true,
-    "featured": false
-  },
-  {
-    "id": "prod-15850",
-    "article": "15850",
-    "name": "Антиоксидантный комплекс Molecular Force",
-    "category": "supplements",
-    "series": "Molecular Force",
-    "price": 1679,
-    "volume": "60 капсул",
-    "description": "Мощная формула защиты клеток от окислительного стресса с экстрактами и биоактивными компонентами высокой усвояемости.",
-    "image": "/src/assets/images/cat_supplements_wellness_1796237092948.jpg",
-    "inStock": true,
-    "featured": false
-  },
-  {
-    "id": "prod-600760",
-    "article": "600760",
-    "name": "Палантин с растительным орнаментом",
-    "category": "clothing",
-    "series": "Faberlic Fashion",
-    "price": 1325,
-    "volume": "180 × 70 см",
-    "description": "Элегантный мягкий палантин в благородной палитре с утончённым ботаническим рисунком — акцент для делового и вечернего гардероба.",
-    "image": "/src/assets/images/cat_home_fashion_1796237092710.jpg",
-    "inStock": true,
-    "featured": false
-  },
-  {
-    "id": "prod-600761",
-    "article": "600761",
-    "name": "Палантин с классическим узором пейсли",
-    "category": "clothing",
-    "series": "Faberlic Fashion",
-    "price": 1325,
-    "volume": "180 × 70 см",
-    "description": "Лёгкая струящаяся ткань с вневременным орнаментом пейсли для гармоничного завершения образа в любой сезон.",
-    "image": "/src/assets/images/cat_home_fashion_1796237092710.jpg",
-    "inStock": true,
-    "featured": false
-  },
-  {
-    "id": "prod-600775",
-    "article": "600775",
-    "name": "Сумка Lika в терракотовом оттенке",
-    "category": "accessories",
-    "series": "Faberlic Accessories",
-    "price": 2775,
-    "volume": "Экокожа",
-    "description": "Структурный силуэт, аккуратная золотистая фурнитура и продуманное внутреннее пространство для повседневной элегантности.",
-    "image": "/src/assets/images/cat_home_fashion_1796237092710.jpg",
-    "inStock": true,
-    "featured": false
-  },
-  {
-    "id": "prod-600780",
-    "article": "600780",
-    "name": "Солнцезащитные очки «Леона»",
-    "category": "accessories",
-    "series": "Faberlic Accessories",
-    "price": 1085,
-    "volume": "UV400",
-    "description": "Утончённая оправа с защитой от ультрафиолета UV400, подчёркивающая черты лица и придающая образу завершённость.",
-    "image": "/src/assets/images/cat_home_fashion_1796237092710.jpg",
-    "inStock": true,
-    "featured": false
   }
 ];
 
@@ -726,6 +545,14 @@ function applyTelegramEnv(store: StoreData): StoreData {
 
 function readStore(): StoreData {
   return applyTelegramEnv(readStoreFile());
+}
+
+// Store with prices and availability of the current official catalog.
+async function readLiveStore(): Promise<StoreData> {
+  const store = readStore();
+  await syncCatalog(store.products.map((p) => p.image));
+  store.products = withLivePrices(store.products);
+  return store;
 }
 
 function readStoreFile(): StoreData {
@@ -959,14 +786,15 @@ export function createApp() {
   app.use(express.json({ limit: '1mb' }));
 
   // Public bootstrap
-  app.get('/api/bootstrap', (_req, res) => {
-    const store = readStore();
+  app.get('/api/bootstrap', async (_req, res) => {
+    const store = await readLiveStore();
     const envPass = Boolean(process.env.ADMIN_PASSCODE?.trim());
     res.json({
       products: store.products,
       reviews: store.reviews.filter((r) => r.status === 'published'),
       telegram: toPublicTelegram(store),
       catalogLinks: store.catalogLinks,
+      officialCatalogs: liveCatalogs(),
       adminClaimed: envPass || Boolean(store.adminCredential),
       envPasscodeActive: envPass,
     });
@@ -994,7 +822,7 @@ export function createApp() {
       return;
     }
 
-    const store = readStore();
+    const store = await readLiveStore();
     const normalizedItems: StoreOrder['items'] = [];
     let totalAmount = 0;
 
@@ -1199,8 +1027,8 @@ export function createApp() {
   });
 
   // Admin dashboard data
-  app.get('/api/admin/dashboard', requireAdmin, (_req, res) => {
-    const store = readStore();
+  app.get('/api/admin/dashboard', requireAdmin, async (_req, res) => {
+    const store = await readLiveStore();
     res.json({
       products: store.products,
       orders: store.orders,
@@ -1540,7 +1368,7 @@ export function createApp() {
       }))
       .filter((item: { role: 'user' | 'model'; parts: Array<{ text: string }> }) => item.parts[0].text.length > 0);
 
-    const store = readStore();
+    const store = await readLiveStore();
     const catalogContext = store.products
       .map(
         (p) =>

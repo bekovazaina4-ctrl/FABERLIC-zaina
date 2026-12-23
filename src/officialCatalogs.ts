@@ -1,10 +1,9 @@
 import { LanguageCode } from './types';
 
 /**
- * Официальные цифровые каталоги Faberlic (Кыргызстан).
- * Новый каталог выходит примерно раз в 3 недели: добавьте запись сюда,
- * номер страницы и обложку можно взять на https://faberlic.com/kg/ru/catalogs
- * Закончившиеся каталоги скрываются сами по дате `end`.
+ * Запасной список каталогов Faberlic (Кыргызстан).
+ * Обычно список приходит с faberlic.com сам (см. catalogSync.ts), вручную
+ * ничего добавлять не нужно. Этот используется, только если тот сайт недоступен.
  */
 export interface OfficialCatalog {
   id: number;
@@ -57,7 +56,7 @@ export const OFFICIAL_CATALOGS: OfficialCatalog[] = [
   },
 ];
 
-export const catalogUrl = (c: OfficialCatalog) => `${ALL_CATALOGS_URL}/${c.id}`;
+export const catalogUrl = (id: number) => `${ALL_CATALOGS_URL}/${id}`;
 
 /** Сегодняшняя дата в Бишкеке в виде ГГГГ-ММ-ДД */
 export const bishkekToday = () =>
@@ -69,7 +68,6 @@ export interface CatalogTexts {
   main: string;
   health: string;
   current: string;
-  next: string;
   open: string;
   all: string;
 }
@@ -81,7 +79,6 @@ export const CATALOG_TEXTS: Record<LanguageCode, CatalogTexts> = {
     main: 'Основной каталог',
     health: 'Продукты для здоровья',
     current: 'Действует сейчас',
-    next: 'Следующий',
     open: 'Смотреть каталог',
     all: 'Все каталоги на faberlic.com',
   },
@@ -91,7 +88,6 @@ export const CATALOG_TEXTS: Record<LanguageCode, CatalogTexts> = {
     main: 'Негизги каталог',
     health: 'Ден соолукка арналган азыктар',
     current: 'Азыр жарактуу',
-    next: 'Кийинки',
     open: 'Каталогду көрүү',
     all: 'faberlic.com сайтындагы бардык каталогдор',
   },
@@ -101,7 +97,6 @@ export const CATALOG_TEXTS: Record<LanguageCode, CatalogTexts> = {
     main: 'Ana katalog',
     health: 'Sağlık ürünleri',
     current: 'Şu an geçerli',
-    next: 'Sıradaki',
     open: 'Kataloğu incele',
     all: 'faberlic.com’daki tüm kataloglar',
   },
@@ -111,7 +106,6 @@ export const CATALOG_TEXTS: Record<LanguageCode, CatalogTexts> = {
     main: 'Негізгі каталог',
     health: 'Денсаулыққа арналған өнімдер',
     current: 'Қазір жарамды',
-    next: 'Келесі',
     open: 'Каталогты көру',
     all: 'faberlic.com сайтындағы барлық каталогтар',
   },
@@ -121,7 +115,6 @@ export const CATALOG_TEXTS: Record<LanguageCode, CatalogTexts> = {
     main: 'Asosiy katalog',
     health: 'Salomatlik uchun mahsulotlar',
     current: 'Hozir amalda',
-    next: 'Keyingi',
     open: 'Katalogni ko‘rish',
     all: 'faberlic.com saytidagi barcha kataloglar',
   },

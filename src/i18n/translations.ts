@@ -518,7 +518,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationBundle> = {
       clear: 'Очистить',
       whatsappHandoff: 'Перейти в WhatsApp',
       prompts: [
-        'Подбери уход для лица Global Oxygen',
+        'Подбери уход для лица PDRN',
         'Какие ароматы есть в каталоге и цены?',
         'Как получить скидку 20–26%?',
         'Где вы находитесь в Бишкеке?',
@@ -547,7 +547,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationBundle> = {
       rights: 'Независимое представительство FABERLIC. Все права защищены.',
       navigation: 'Разделы сайта',
       connect: 'Прямые каналы связи',
-      disclaimer: 'Цены указаны в киргизских сомах (сом) по действующему каталогу и управляются через Админ-панель.',
+      disclaimer: 'Цены указаны в киргизских сомах (сом) по действующему каталогу Faberlic и обновляются вместе с ним.',
     },
   },
   ky: {
@@ -840,7 +840,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationBundle> = {
       clear: 'Тазалоо',
       whatsappHandoff: 'WhatsAppка өтүү',
       prompts: [
-        'Global Oxygen бетке кам көрүү топтомун айтып бер',
+        'PDRN бетке кам көрүү топтомун айтып бер',
         'Каталогдо кандай атырлар бар?',
         '20–26% арзандатуу кантип алам?',
         'Бишкектеги дарегиңиз кандай?',
@@ -1107,7 +1107,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationBundle> = {
       clear: 'Temizle',
       whatsappHandoff: 'WhatsApp’a Geç',
       prompts: [
-        'Global Oxygen cilt bakımı öner',
+        'PDRN cilt bakımı öner',
         'Katalogdaki parfümler ve fiyatları neler?',
         '%20–26 indirim nasıl alınır?',
         'Bişkek adresiniz nedir?',
@@ -1362,7 +1362,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationBundle> = {
       clear: 'Тазалау',
       whatsappHandoff: 'WhatsApp-қа өту',
       prompts: [
-        'Global Oxygen күтім өнімдерін таңда',
+        'PDRN күтім өнімдерін таңда',
         'Қандай парфюмдер бар және бағасы қанша?',
         '20–26% жеңілдікті қалай алуға болады?',
         'Бішкектегі мекенжай қандай?',
@@ -1617,7 +1617,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationBundle> = {
       clear: 'Tozalash',
       whatsappHandoff: 'WhatsAppga oʻtish',
       prompts: [
-        'Global Oxygen parvarishini tanlab ber',
+        'PDRN parvarishini tanlab ber',
         'Katalogda qanday atirlar bor?',
         '20–26% chegirmani qanday olish mumkin?',
         'Bishkekdagi manzilingiz qayerda?',

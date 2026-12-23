@@ -24,6 +24,7 @@ import {
   CatalogLanguageLinks,
   CustomerReview,
   LanguageCode,
+  LiveCatalog,
   PageRoute,
   Product,
   PublicTelegramInfo,
@@ -59,6 +60,7 @@ export default function App() {
   const [catalogLinks, setCatalogLinks] = useState<CatalogLanguageLinks>({
     ...DEFAULT_CATALOG_LINKS,
   });
+  const [officialCatalogs, setOfficialCatalogs] = useState<LiveCatalog[] | null>(null);
   const [adminClaimed, setAdminClaimed] = useState(false);
   const [envPasscodeActive, setEnvPasscodeActive] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -94,6 +96,14 @@ export default function App() {
       if (!res.ok) throw new Error('Bootstrap failed');
       const data = (await res.json()) as BootstrapResponse;
       setProducts(data.products);
+      setOfficialCatalogs(data.officialCatalogs ?? null);
+      // Корзина могла сохраниться с ценами прошлого каталога
+      setCart((prev) =>
+        prev.flatMap((item) => {
+          const fresh = data.products.find((p) => p.id === item.product.id);
+          return fresh ? [{ ...item, product: fresh }] : [];
+        })
+      );
       setReviews(data.reviews);
       setTelegram(data.telegram);
       if (data.catalogLinks) {
@@ -234,6 +244,7 @@ export default function App() {
                   t={t}
                   language={language}
                   products={products}
+                  officialCatalogs={officialCatalogs}
                   onNavigate={navigate}
                   onAddToCart={(p) => handleAddToCart(p, 1)}
                   onOpenDetail={setSelectedProduct}
@@ -245,6 +256,7 @@ export default function App() {
                   language={language}
                   products={products}
                   catalogLinks={catalogLinks}
+                  officialCatalogs={officialCatalogs}
                   onAddToCart={(p) => handleAddToCart(p, 1)}
                   onOpenDetail={setSelectedProduct}
                 />

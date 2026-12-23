@@ -4,12 +4,13 @@ import { OfficialCatalogs } from '../components/OfficialCatalogs';
 import { ProductCard } from '../components/ProductCard';
 import { HERO_IMAGE, buildWhatsAppUrl } from '../constants';
 import { TranslationBundle } from '../i18n/translations';
-import { LanguageCode, PageRoute, Product } from '../types';
+import { LanguageCode, LiveCatalog, PageRoute, Product } from '../types';
 
 interface HomePageProps {
   t: TranslationBundle;
   language: LanguageCode;
   products: Product[];
+  officialCatalogs: LiveCatalog[] | null;
   onNavigate: (page: PageRoute) => void;
   onAddToCart: (product: Product) => void;
   onOpenDetail: (product: Product) => void;
@@ -19,6 +20,7 @@ export function HomePage({
   t,
   language,
   products,
+  officialCatalogs,
   onNavigate,
   onAddToCart,
   onOpenDetail,
@@ -95,7 +97,7 @@ export function HomePage({
 
       {/* Official digital catalogs */}
       <div className="mx-auto max-w-[1200px] px-4 md:px-6 py-12">
-        <OfficialCatalogs language={language} />
+        <OfficialCatalogs language={language} live={officialCatalogs} />
       </div>
 
       {/* 2. Featured Collection Grid */}

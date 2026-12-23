@@ -108,7 +108,19 @@ export interface AdminTelegramSettings {
 
 export type CatalogLanguageLinks = Record<LanguageCode, string>;
 
+export interface LiveCatalog {
+  id: number;
+  kind: string;
+  title: string;
+  issue: string;
+  dates: string;
+  cover: string;
+  lang: string;
+}
+
 export interface BootstrapResponse {
+  /** null, если faberlic.com сейчас недоступен */
+  officialCatalogs?: LiveCatalog[] | null;
   products: Product[];
   reviews: CustomerReview[];
   telegram: PublicTelegramInfo;

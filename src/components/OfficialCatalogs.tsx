@@ -6,14 +6,31 @@ import {
   bishkekToday,
   catalogUrl,
 } from '../officialCatalogs';
-import { LanguageCode } from '../types';
+import { LanguageCode, LiveCatalog } from '../types';
 
 const formatDay = (iso: string) => iso.slice(5).split('-').reverse().join('.');
 
-export function OfficialCatalogs({ language }: { language: LanguageCode }) {
-  const tx = CATALOG_TEXTS[language];
+interface OfficialCatalogsProps {
+  language: LanguageCode;
+  live: LiveCatalog[] | null;
+}
+
+function fallbackCatalogs(): LiveCatalog[] {
   const today = bishkekToday();
-  const visible = OFFICIAL_CATALOGS.filter((c) => c.end >= today);
+  return OFFICIAL_CATALOGS.filter((c) => c.start <= today && today <= c.end).map((c) => ({
+    id: c.id,
+    kind: c.kind === 'main' ? 'mainCatalog' : 'healthCatalog',
+    title: '',
+    issue: c.issue,
+    dates: `${formatDay(c.start)}–${formatDay(c.end)}`,
+    cover: c.cover,
+    lang: c.lang ?? '',
+  }));
+}
+
+export function OfficialCatalogs({ language, live }: OfficialCatalogsProps) {
+  const tx = CATALOG_TEXTS[language];
+  const visible = live ?? fallbackCatalogs();
 
   return (
     <section aria-labelledby="official-catalogs-title">
@@ -39,14 +56,18 @@ export function OfficialCatalogs({ language }: { language: LanguageCode }) {
       </div>
 
       {visible.length > 0 && (
-        <div className="mt-7 grid grid-cols-2 gap-4 md:gap-6 lg:grid-cols-4">
+        <div className="mt-7 grid grid-cols-2 gap-4 md:gap-6 md:grid-cols-3 lg:grid-cols-4">
           {visible.map((c) => {
-            const isCurrent = c.start <= today;
-            const title = c.kind === 'main' ? tx.main : tx.health;
+            const title =
+              c.kind === 'mainCatalog'
+                ? tx.main
+                : c.kind === 'healthCatalog'
+                  ? tx.health
+                  : c.title;
             return (
               <a
                 key={c.id}
-                href={catalogUrl(c)}
+                href={catalogUrl(c.id)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="group flex flex-col border border-[#E6DEC8] bg-white transition-shadow hover:shadow-[0_12px_32px_rgba(28,25,23,0.10)]"
@@ -62,12 +83,8 @@ export function OfficialCatalogs({ language }: { language: LanguageCode }) {
                     }}
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                   />
-                  <span
-                    className={`absolute left-0 top-0 px-2.5 py-1.5 text-[11px] font-semibold text-white ${
-                      isCurrent ? 'bg-[#9A732C]' : 'bg-[#1C1917]'
-                    }`}
-                  >
-                    {isCurrent ? tx.current : tx.next}
+                  <span className="absolute left-0 top-0 bg-[#9A732C] px-2.5 py-1.5 text-[11px] font-semibold text-white">
+                    {tx.current}
                   </span>
                 </div>
                 <div className="flex flex-1 flex-col p-4">
@@ -75,8 +92,7 @@ export function OfficialCatalogs({ language }: { language: LanguageCode }) {
                     {title}
                   </h3>
                   <p className="mt-1 flex-1 text-xs text-[#57534E] tabular-nums">
-                    № {c.issue} · {formatDay(c.start)}–{formatDay(c.end)}
-                    {c.lang ? ` · ${c.lang}` : ''}
+                    {[c.issue && `№ ${c.issue}`, c.dates, c.lang].filter(Boolean).join(' · ')}
                   </p>
                   <span className="mt-3 text-xs font-semibold text-[#9A732C] group-hover:text-[#7D5C21]">
                     {tx.open}
