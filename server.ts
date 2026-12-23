@@ -735,13 +735,13 @@ function escapeHtml(value: string): string {
 // RESEND_API_KEY and NOTIFY_EMAIL (comma-separated list allowed); RESEND_FROM
 // is optional and needs a domain verified in Resend. Without a verified
 // domain, onboarding@resend.dev can only send to the Resend account's email.
-async function notifyEmailAdmin(text: string): Promise<void> {
+async function notifyEmailAdmin(text: string): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   const to = (process.env.NOTIFY_EMAIL ?? '')
     .split(',')
     .map((v) => v.trim())
     .filter(Boolean);
-  if (!apiKey || to.length === 0) return;
+  if (!apiKey || to.length === 0) return false;
   const from = process.env.RESEND_FROM?.trim() || 'FABERLIC <onboarding@resend.dev>';
   const subject = text.split('\n')[0].slice(0, 150);
   const html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1C1917">
@@ -757,9 +757,12 @@ async function notifyEmailAdmin(text: string): Promise<void> {
     });
     if (!response.ok) {
       console.error('Resend error', response.status, (await response.text()).slice(0, 300));
+      return false;
     }
+    return true;
   } catch (err) {
     console.error('Resend request failed', err instanceof Error ? err.message : err);
+    return false;
   }
 }
 
@@ -1326,6 +1329,7 @@ export function createApp() {
             adminChatId: store.telegram.adminChatId,
             siteUrl: getSiteUrl(req),
             products: store.products,
+            onLead: notifyEmailAdmin,
           },
           req.body
         );
