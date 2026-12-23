@@ -6,6 +6,7 @@ import dotenv from 'dotenv';
 import { liveCatalogs, syncCatalog, withLivePrices } from './catalogSync.js';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { ensureWebhook, handleTelegramUpdate, webhookSecretFor } from './bot.js';
+import { loadFromSupabase, saveToSupabase, supabaseEnabled, type RecordTable } from './supabaseStore.js';
 
 dotenv.config();
 
@@ -13,6 +14,7 @@ const PORT = 3000;
 const BUNDLED_STORE_PATH = path.resolve(process.cwd(), 'data', 'store.json');
 // Vercel's filesystem is read-only except /tmp, which is per-instance and
 // temporary: data written there is lost when the instance is recycled.
+// Used only when Supabase is not configured (see supabaseStore.ts).
 const DATA_DIR = process.env.VERCEL ? '/tmp/faberlic-data' : path.resolve(process.cwd(), 'data');
 const STORE_PATH = path.resolve(DATA_DIR, 'store.json');
 const IN_MEMORY_SESSION_SECRET = crypto.randomBytes(32).toString('hex');
@@ -544,15 +546,50 @@ function applyTelegramEnv(store: StoreData): StoreData {
   return store;
 }
 
-function readStore(): StoreData {
-  return applyTelegramEnv(readStoreFile());
+// What each loaded store looked like, so writeStore can save only the changes.
+const snapshots = new WeakMap<StoreData, StoreData>();
+
+function track(store: StoreData): StoreData {
+  snapshots.set(store, structuredClone(store));
+  return store;
+}
+
+// The store that ships with the site code, without any saved data.
+function readShippedStore(): StoreData {
+  const defaults = createDefaultStore();
+  try {
+    const parsed = JSON.parse(fs.readFileSync(BUNDLED_STORE_PATH, 'utf8')) as Partial<StoreData>;
+    if (Array.isArray(parsed.products)) defaults.products = parsed.products;
+    defaults.catalogLinks = normalizeCatalogLinks(parsed.catalogLinks);
+  } catch {
+    // Fall back to the built-in products.
+  }
+  return defaults;
+}
+
+// Products and settings are always loaded; customer records only when named.
+async function readStore(...tables: RecordTable[]): Promise<StoreData> {
+  if (!supabaseEnabled()) return applyTelegramEnv(readStoreFile());
+  return track(applyTelegramEnv(await loadFromSupabase(readShippedStore(), tables)));
+}
+
+// For customer-facing routes: keep the shop open if the database is down.
+async function readStoreSafe(...tables: RecordTable[]): Promise<StoreData> {
+  try {
+    return await readStore(...tables);
+  } catch (err) {
+    console.error('Database read failed', err instanceof Error ? err.message : err);
+    return track(applyTelegramEnv(readShippedStore()));
+  }
 }
 
 // Store with prices and availability of the current official catalog.
-async function readLiveStore(): Promise<StoreData> {
-  const store = readStore();
+async function withLiveCatalog(store: StoreData): Promise<StoreData> {
   await syncCatalog(store.products.map((p) => p.image));
   store.products = withLivePrices(store.products);
+  // Live prices are not admin edits and must not be saved as such.
+  const snapshot = snapshots.get(store);
+  if (snapshot) snapshot.products = structuredClone(store.products);
   return store;
 }
 
@@ -574,7 +611,7 @@ function readStoreFile(): StoreData {
   }
   if (!fs.existsSync(STORE_PATH)) {
     const initial = createDefaultStore();
-    writeStore(initial);
+    writeStoreFile(initial);
     return initial;
   }
   try {
@@ -596,21 +633,46 @@ function readStoreFile(): StoreData {
     };
   } catch {
     const fallback = createDefaultStore();
-    writeStore(fallback);
+    writeStoreFile(fallback);
     return fallback;
   }
 }
 
-function writeStore(data: StoreData): void {
+// Never save an env-provided bot token.
+function withoutEnvToken(data: StoreData): StoreData {
+  const envToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  return envToken && data.telegram.botToken === envToken
+    ? { ...data, telegram: { ...data.telegram, botToken: '' } }
+    : data;
+}
+
+async function writeStore(data: StoreData): Promise<void> {
+  const before = snapshots.get(data);
+  if (!before) {
+    writeStoreFile(data);
+    return;
+  }
+  await saveToSupabase(withoutEnvToken(before), withoutEnvToken(data));
+  track(data);
+}
+
+// For customer forms: a database error must not lose the request, because
+// the admin still gets it by Telegram / email. Returns a note for that message.
+async function saveCustomerRecord(store: StoreData): Promise<string> {
+  try {
+    await writeStore(store);
+    return '';
+  } catch (err) {
+    console.error('Database write failed', err instanceof Error ? err.message : err);
+    return '\n\n⚠️ Не сохранено в базе данных. Запишите эти данные.';
+  }
+}
+
+function writeStoreFile(data: StoreData): void {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
-  // Never write an env-provided bot token into the store file (it is in git).
-  const envToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
-  const toWrite =
-    envToken && data.telegram.botToken === envToken
-      ? { ...data, telegram: { ...data.telegram, botToken: '' } }
-      : data;
+  const toWrite = withoutEnvToken(data);
   const tmpPath = `${STORE_PATH}.tmp`;
   fs.writeFileSync(tmpPath, JSON.stringify(toWrite, null, 2), 'utf8');
   fs.renameSync(tmpPath, STORE_PATH);
@@ -794,13 +856,26 @@ function toPublicTelegram(store: StoreData) {
   };
 }
 
+// Express 4 does not catch errors from async handlers.
+type Handler = (req: Request, res: Response) => Promise<void>;
+const guard =
+  (handler: Handler) =>
+  (req: Request, res: Response): void => {
+    handler(req, res).catch((err: unknown) => {
+      console.error('Request failed', req.method, req.path.split('/').slice(0, 4).join('/'), err instanceof Error ? err.message : err);
+      if (!res.headersSent) {
+        res.status(503).json({ error: 'База данных временно недоступна. Попробуйте ещё раз через минуту.' });
+      }
+    });
+  };
+
 export function createApp() {
   const app = express();
   app.use(express.json({ limit: '1mb' }));
 
   // Public bootstrap
-  app.get('/api/bootstrap', async (_req, res) => {
-    const store = await readLiveStore();
+  app.get('/api/bootstrap', guard(async (_req, res) => {
+    const store = await withLiveCatalog(await readStoreSafe('reviews'));
     // Register the bot webhook from the production deployment only.
     if (process.env.VERCEL_ENV === 'production' && store.telegram.botToken) {
       await ensureWebhook(store.telegram.botToken, getSiteUrl());
@@ -815,10 +890,10 @@ export function createApp() {
       adminClaimed: envPass || Boolean(store.adminCredential),
       envPasscodeActive: envPass,
     });
-  });
+  }));
 
   // Create order (server computes prices & total from catalog)
-  app.post('/api/orders', async (req, res) => {
+  app.post('/api/orders', guard(async (req, res) => {
     const body = req.body ?? {};
     const customerName = sanitizeText(body.customerName, 120);
     const phone = sanitizeText(body.phone, 40);
@@ -839,7 +914,7 @@ export function createApp() {
       return;
     }
 
-    const store = await readLiveStore();
+    const store = await withLiveCatalog(await readStoreSafe());
     const normalizedItems: StoreOrder['items'] = [];
     let totalAmount = 0;
 
@@ -885,21 +960,21 @@ export function createApp() {
     };
 
     store.orders.unshift(order);
-    writeStore(store);
+    const saveNote = await saveCustomerRecord(store);
 
     const lines = normalizedItems
       .map((i) => `• ${i.name} (арт. ${i.article}) × ${i.quantity} = ${i.price * i.quantity} сом`)
       .join('\n');
     await notifyTelegramAdmin(
       store,
-      `Новый заказ FABERLIC #${order.orderNumber}\nКлиент: ${customerName}\nТелефон: ${phone}\nГород: ${city}\nАдрес: ${address || 'Не указан'}\nСпособ: ${deliveryMethod}\n\n${lines}\n\nИтого: ${totalAmount} сом`
+      `Новый заказ FABERLIC #${order.orderNumber}\nКлиент: ${customerName}\nТелефон: ${phone}\nГород: ${city}\nАдрес: ${address || 'Не указан'}\nСпособ: ${deliveryMethod}\n\n${lines}\n\nИтого: ${totalAmount} сом` + saveNote
     );
 
     res.status(201).json({ order });
-  });
+  }));
 
   // Consultant registration
-  app.post('/api/consultants', async (req, res) => {
+  app.post('/api/consultants', guard(async (req, res) => {
     const body = req.body ?? {};
     const fullName = sanitizeText(body.fullName, 140);
     const phone = sanitizeText(body.phone, 40);
@@ -913,7 +988,7 @@ export function createApp() {
       return;
     }
 
-    const store = readStore();
+    const store = await readStoreSafe();
     const record: StoreConsultant = {
       id: `cons-${crypto.randomUUID()}`,
       fullName,
@@ -925,18 +1000,18 @@ export function createApp() {
       createdAt: new Date().toISOString(),
     };
     store.consultants.unshift(record);
-    writeStore(store);
+    const saveNote = await saveCustomerRecord(store);
 
     await notifyTelegramAdmin(
       store,
-      `Новая заявка на регистрацию консультанта FABERLIC\nФИО: ${fullName}\nТелефон: ${phone}\nEmail: ${email || '—'}\nСтрана / Город: ${country}, ${city}\nКомментарий: ${comment || '—'}`
+      `Новая заявка на регистрацию консультанта FABERLIC\nФИО: ${fullName}\nТелефон: ${phone}\nEmail: ${email || '—'}\nСтрана / Город: ${country}, ${city}\nКомментарий: ${comment || '—'}` + saveNote
     );
 
     res.status(201).json({ application: record });
-  });
+  }));
 
   // Online consultation / contact form
-  app.post('/api/consultations', async (req, res) => {
+  app.post('/api/consultations', guard(async (req, res) => {
     const body = req.body ?? {};
     const name = sanitizeText(body.name, 120);
     const phone = sanitizeText(body.phone, 40);
@@ -950,7 +1025,7 @@ export function createApp() {
       return;
     }
 
-    const store = readStore();
+    const store = await readStoreSafe();
     const requestRecord: StoreConsultation = {
       id: `msg-${crypto.randomUUID()}`,
       name,
@@ -961,18 +1036,18 @@ export function createApp() {
       createdAt: new Date().toISOString(),
     };
     store.consultations.unshift(requestRecord);
-    writeStore(store);
+    const saveNote = await saveCustomerRecord(store);
 
     await notifyTelegramAdmin(
       store,
-      `Запрос на онлайн-консультацию (${topic})\nИмя: ${name}\nТелефон: ${phone}\nСообщение: ${message || '—'}`
+      `Запрос на онлайн-консультацию (${topic})\nИмя: ${name}\nТелефон: ${phone}\nСообщение: ${message || '—'}` + saveNote
     );
 
     res.status(201).json({ consultation: requestRecord });
-  });
+  }));
 
   // Submit real customer review
-  app.post('/api/reviews', (req, res) => {
+  app.post('/api/reviews', guard(async (req, res) => {
     const body = req.body ?? {};
     const authorName = sanitizeText(body.authorName, 80);
     const city = sanitizeText(body.city, 80);
@@ -985,7 +1060,7 @@ export function createApp() {
       return;
     }
 
-    const store = readStore();
+    const store = await readStore();
     const review: StoreReview = {
       id: `rev-${crypto.randomUUID()}`,
       authorName,
@@ -997,18 +1072,18 @@ export function createApp() {
       createdAt: new Date().toISOString(),
     };
     store.reviews.unshift(review);
-    writeStore(store);
+    await writeStore(store);
 
     res.status(201).json({ review });
-  });
+  }));
 
   // First-run admin passcode claim
-  app.post('/api/admin/claim', (req, res) => {
+  app.post('/api/admin/claim', guard(async (req, res) => {
     if (process.env.ADMIN_PASSCODE?.trim()) {
       res.status(403).json({ error: 'Пароль администратора задан через переменные окружения.' });
       return;
     }
-    const store = readStore();
+    const store = await readStore();
     if (store.adminCredential) {
       res.status(409).json({ error: 'Пароль администратора уже установлен.' });
       return;
@@ -1021,31 +1096,31 @@ export function createApp() {
     const salt = crypto.randomBytes(16).toString('hex');
     const hash = hashPasscode(passcode, salt).toString('hex');
     store.adminCredential = { salt, hash };
-    writeStore(store);
+    await writeStore(store);
 
     const token = signAdminToken();
     res.status(201).json({ token });
-  });
+  }));
 
   // Admin login
-  app.post('/api/admin/login', (req, res) => {
+  app.post('/api/admin/login', guard(async (req, res) => {
     const passcode = sanitizeText(req.body?.passcode, 128);
     if (!passcode) {
       res.status(400).json({ error: 'Введите пароль администратора.' });
       return;
     }
-    const store = readStore();
+    const store = await readStoreSafe();
     if (!verifyAdminPasscode(passcode, store)) {
       res.status(401).json({ error: 'Неверный пароль администратора.' });
       return;
     }
     const token = signAdminToken();
     res.json({ token });
-  });
+  }));
 
   // Admin dashboard data
-  app.get('/api/admin/dashboard', requireAdmin, async (_req, res) => {
-    const store = await readLiveStore();
+  app.get('/api/admin/dashboard', requireAdmin, guard(async (_req, res) => {
+    const store = await withLiveCatalog(await readStore('orders', 'consultants', 'consultations', 'reviews'));
     res.json({
       products: store.products,
       orders: store.orders,
@@ -1062,12 +1137,12 @@ export function createApp() {
         webhookSecret: store.telegram.webhookSecret,
       },
     });
-  });
+  }));
 
   // Admin: update official catalog links per language
-  app.put('/api/admin/catalog-links', requireAdmin, (req, res) => {
+  app.put('/api/admin/catalog-links', requireAdmin, guard(async (req, res) => {
     const body = req.body ?? {};
-    const store = readStore();
+    const store = await readStore();
     const nextLinks = { ...store.catalogLinks };
     for (const lang of ['ru', 'ky', 'tr', 'kk', 'uz'] as SupportedLang[]) {
       if (body[lang] !== undefined) {
@@ -1082,12 +1157,12 @@ export function createApp() {
       }
     }
     store.catalogLinks = nextLinks;
-    writeStore(store);
+    await writeStore(store);
     res.json({ catalogLinks: store.catalogLinks });
-  });
+  }));
 
   // Admin: create product
-  app.post('/api/admin/products', requireAdmin, (req, res) => {
+  app.post('/api/admin/products', requireAdmin, guard(async (req, res) => {
     const body = req.body ?? {};
     const name = sanitizeText(body.name, 160);
     const article = sanitizeText(body.article, 40);
@@ -1107,7 +1182,7 @@ export function createApp() {
       ? image
       : '/src/assets/images/cat_skincare_oxygen_1796237092202.jpg';
 
-    const store = readStore();
+    const store = await readStore();
     const product: StoreProduct = {
       id: `prod-${crypto.randomUUID().slice(0, 8)}`,
       article,
@@ -1122,16 +1197,16 @@ export function createApp() {
       featured: Boolean(body.featured ?? false),
     };
     store.products.unshift(product);
-    writeStore(store);
+    await writeStore(store);
 
     res.status(201).json({ product });
-  });
+  }));
 
   // Admin: update product
-  app.put('/api/admin/products/:id', requireAdmin, (req, res) => {
+  app.put('/api/admin/products/:id', requireAdmin, guard(async (req, res) => {
     const id = sanitizeText(req.params.id, 80);
     const body = req.body ?? {};
-    const store = readStore();
+    const store = await readStore();
     const idx = store.products.findIndex((p) => p.id === id);
     if (idx === -1) {
       res.status(404).json({ error: 'Товар не найден.' });
@@ -1164,70 +1239,70 @@ export function createApp() {
     };
 
     store.products[idx] = updated;
-    writeStore(store);
+    await writeStore(store);
     res.json({ product: updated });
-  });
+  }));
 
   // Admin: delete product
-  app.delete('/api/admin/products/:id', requireAdmin, (req, res) => {
+  app.delete('/api/admin/products/:id', requireAdmin, guard(async (req, res) => {
     const id = sanitizeText(req.params.id, 80);
-    const store = readStore();
+    const store = await readStore();
     const next = store.products.filter((p) => p.id !== id);
     if (next.length === store.products.length) {
       res.status(404).json({ error: 'Товар не найден.' });
       return;
     }
     store.products = next;
-    writeStore(store);
+    await writeStore(store);
     res.json({ ok: true });
-  });
+  }));
 
   // Admin: update order status
-  app.patch('/api/admin/orders/:id', requireAdmin, (req, res) => {
+  app.patch('/api/admin/orders/:id', requireAdmin, guard(async (req, res) => {
     const id = sanitizeText(req.params.id, 80);
     const status = req.body?.status;
     if (status !== 'new' && status !== 'confirmed' && status !== 'delivered') {
       res.status(400).json({ error: 'Недопустимый статус заказа.' });
       return;
     }
-    const store = readStore();
+    const store = await readStore('orders');
     const order = store.orders.find((o) => o.id === id);
     if (!order) {
       res.status(404).json({ error: 'Заказ не найден.' });
       return;
     }
     order.status = status;
-    writeStore(store);
+    await writeStore(store);
     res.json({ order });
-  });
+  }));
 
   // Admin: moderate or delete reviews
-  app.patch('/api/admin/reviews/:id', requireAdmin, (req, res) => {
+  app.patch('/api/admin/reviews/:id', requireAdmin, guard(async (req, res) => {
     const id = sanitizeText(req.params.id, 80);
     const status = req.body?.status === 'pending' ? 'pending' : 'published';
-    const store = readStore();
+    const store = await readStore('reviews');
     const review = store.reviews.find((r) => r.id === id);
     if (!review) {
       res.status(404).json({ error: 'Отзыв не найден.' });
       return;
     }
     review.status = status;
-    writeStore(store);
+    await writeStore(store);
     res.json({ review });
-  });
+  }));
 
-  app.delete('/api/admin/reviews/:id', requireAdmin, (req, res) => {
+  app.delete('/api/admin/reviews/:id', requireAdmin, guard(async (req, res) => {
     const id = sanitizeText(req.params.id, 80);
-    const store = readStore();
+    const store = await readStore('reviews');
     store.reviews = store.reviews.filter((r) => r.id !== id);
-    writeStore(store);
+    await writeStore(store);
     res.json({ ok: true });
-  });
+  }));
 
   // Admin: save Telegram Bot API settings
-  app.put('/api/admin/telegram', requireAdmin, (req, res) => {
+  app.put('/api/admin/telegram', requireAdmin, guard(async (req, res) => {
     const body = req.body ?? {};
-    const store = readStore();
+    const store = await readStore();
     const incomingToken = sanitizeText(body.botToken, 140);
     const botUsername = sanitizeText(body.botUsername, 80).replace(/^@/, '');
     const adminChatId = sanitizeText(body.adminChatId, 60);
@@ -1247,7 +1322,7 @@ export function createApp() {
       botUsername,
       adminChatId,
     };
-    writeStore(store);
+    await writeStore(store);
 
     res.json({
       telegram: {
@@ -1260,11 +1335,11 @@ export function createApp() {
       },
       publicTelegram: toPublicTelegram(store),
     });
-  });
+  }));
 
   // Admin: verify Telegram Bot API live via getMe & optional test notification
-  app.post('/api/admin/telegram/verify', requireAdmin, async (req, res) => {
-    const store = readStore();
+  app.post('/api/admin/telegram/verify', requireAdmin, guard(async (req, res) => {
+    const store = await readStore();
     const candidateToken = sanitizeText(req.body?.botToken, 140) || store.telegram.botToken;
     const chatId = sanitizeText(req.body?.adminChatId, 60) || store.telegram.adminChatId;
     const sendTest = Boolean(req.body?.sendTest);
@@ -1282,7 +1357,7 @@ export function createApp() {
       const botResult = me.result as { username?: string; first_name?: string } | undefined;
       if (botResult?.username && !store.telegram.botUsername) {
         store.telegram.botUsername = botResult.username;
-        writeStore(store);
+        await writeStore(store);
       }
 
       if (sendTest && chatId) {
@@ -1306,12 +1381,12 @@ export function createApp() {
     } catch {
       res.status(502).json({ error: 'Ошибка соединения с api.telegram.org.' });
     }
-  });
+  }));
 
   // Telegram bot webhook: customer menu, catalog, payment, and relaying
   // customer questions to the admin chat (see bot.ts).
-  app.post('/api/telegram/webhook/:secret', async (req, res) => {
-    const store = await readLiveStore();
+  app.post('/api/telegram/webhook/:secret', guard(async (req, res) => {
+    const store = await withLiveCatalog(await readStoreSafe());
     const token = store.telegram.botToken;
     const expected = token ? webhookSecretFor(token) : store.telegram.webhookSecret;
     const secretParam = sanitizeText(req.params.secret, 100);
@@ -1339,10 +1414,10 @@ export function createApp() {
     }
     // Always 200 so Telegram does not retry the same update forever.
     res.json({ ok: true });
-  });
+  }));
 
   // Server-side Gemini AI Consultation Chatbot
-  app.post('/api/ai/chat', async (req, res) => {
+  app.post('/api/ai/chat', guard(async (req, res) => {
     const apiKey = process.env.GEMINI_API_KEY?.trim();
     if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
       res.status(503).json({
@@ -1377,7 +1452,7 @@ export function createApp() {
       }))
       .filter((item: { role: 'user' | 'model'; parts: Array<{ text: string }> }) => item.parts[0].text.length > 0);
 
-    const store = await readLiveStore();
+    const store = await withLiveCatalog(await readStoreSafe());
     const catalogContext = store.products
       .map(
         (p) =>
@@ -1506,7 +1581,7 @@ ${catalogContext}`;
       }
       res.status(502).json({ error: 'Не удалось получить ответ от ИИ-консультанта.' });
     }
-  });
+  }));
 
   return app;
 }
