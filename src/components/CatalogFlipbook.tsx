@@ -16,6 +16,7 @@ import {
   HERO_IMAGE,
   WHATSAPP_NUMBER_DISPLAY,
   buildWhatsAppUrl,
+  withSponsor,
 } from '../constants';
 import { LANGUAGES, TranslationBundle } from '../i18n/translations';
 import {
@@ -139,7 +140,7 @@ export function CatalogFlipbook({
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <a
-              href={activeOfficialUrl}
+              href={withSponsor(activeOfficialUrl)}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex h-11 items-center gap-2 bg-[#9A732C] px-5 text-xs font-semibold text-white hover:bg-[#7D5C21] transition-colors whitespace-nowrap"
@@ -185,7 +186,7 @@ export function CatalogFlipbook({
                     {lang.label} · {lang.nativeName}
                   </button>
                   <a
-                    href={url}
+                    href={withSponsor(url)}
                     target="_blank"
                     rel="noopener noreferrer"
                     title={`${t.flipbook.openOfficial}: ${lang.nativeName}`}
@@ -305,7 +306,7 @@ export function CatalogFlipbook({
                     <div className="mt-6 border-t border-[#E6DEC8] pt-4 flex items-center justify-between text-xs text-[#57534E]">
                       <span>{activeLangMeta.nativeName}</span>
                       <a
-                        href={activeOfficialUrl}
+                        href={withSponsor(activeOfficialUrl)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 font-semibold text-[#9A732C] hover:text-[#7D5C21]"
@@ -403,7 +404,7 @@ export function CatalogFlipbook({
                         {String(spreads.length).padStart(2, '0')}
                       </span>
                       <a
-                        href={activeOfficialUrl}
+                        href={withSponsor(activeOfficialUrl)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 font-semibold text-[#9A732C] hover:text-[#7D5C21]"
@@ -459,7 +460,7 @@ export function CatalogFlipbook({
                           return (
                             <a
                               key={lang.code}
-                              href={url}
+                              href={withSponsor(url)}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="flex items-center justify-between border border-[#E6DEC8] bg-white px-4 py-3 text-sm transition-colors hover:border-[#9A732C] hover:bg-[#F5F0E8]"

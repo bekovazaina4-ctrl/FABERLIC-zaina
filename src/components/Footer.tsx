@@ -1,5 +1,5 @@
 import { Instagram, MapPin, MessageCircle, Send } from 'lucide-react';
-import { INSTAGRAM_URL, WHATSAPP_NUMBER_DISPLAY, buildWhatsAppUrl } from '../constants';
+import { INSTAGRAM_URL, WHATSAPP_NUMBER_DISPLAY, buildWhatsAppUrl, withSponsor } from '../constants';
 import { LANGUAGES, TranslationBundle } from '../i18n/translations';
 import { LanguageCode, PageRoute, PublicTelegramInfo } from '../types';
 
@@ -134,7 +134,7 @@ export function Footer({
             © {new Date().getFullYear()} FABERLIC · {t.footer.rights}
           </span>
           <a
-            href="https://faberlic.com"
+            href={withSponsor('https://faberlic.com')}
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-[#1C1917] transition-colors"

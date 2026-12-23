@@ -54,3 +54,18 @@ export const IMAGE_PRESETS = [
 export function buildWhatsAppUrl(message: string): string {
   return `https://wa.me/${WHATSAPP_NUMBER_RAW}?text=${encodeURIComponent(message)}`;
 }
+
+/** Номер консультанта Faberlic: по нему заказы и регистрации закрепляются за нами */
+export const SPONSOR_NUMBER = '740497562';
+
+/** Добавляет номер консультанта к ссылкам на faberlic.com, остальные не меняет */
+export function withSponsor(url: string): string {
+  try {
+    const parsed = new URL(url);
+    if (!/(^|\.)faberlic\.com$/.test(parsed.hostname)) return url;
+    parsed.searchParams.set('sponsornumber', SPONSOR_NUMBER);
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+}

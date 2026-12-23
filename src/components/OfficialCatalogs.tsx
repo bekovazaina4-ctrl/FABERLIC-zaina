@@ -1,4 +1,5 @@
 import { ExternalLink } from 'lucide-react';
+import { withSponsor } from '../constants';
 import {
   ALL_CATALOGS_URL,
   CATALOG_TEXTS,
@@ -45,7 +46,7 @@ export function OfficialCatalogs({ language, live }: OfficialCatalogsProps) {
           <p className="mt-2 text-sm leading-relaxed text-[#57534E]">{tx.subtitle}</p>
         </div>
         <a
-          href={ALL_CATALOGS_URL}
+          href={withSponsor(ALL_CATALOGS_URL)}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-2 text-sm font-semibold text-[#9A732C] hover:text-[#7D5C21]"
@@ -67,7 +68,7 @@ export function OfficialCatalogs({ language, live }: OfficialCatalogsProps) {
             return (
               <a
                 key={c.id}
-                href={catalogUrl(c.id)}
+                href={withSponsor(catalogUrl(c.id))}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="group flex flex-col border border-[#E6DEC8] bg-white transition-shadow hover:shadow-[0_12px_32px_rgba(28,25,23,0.10)]"
