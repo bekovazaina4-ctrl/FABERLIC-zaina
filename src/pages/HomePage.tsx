@@ -25,7 +25,7 @@ export function HomePage({
   onAddToCart,
   onOpenDetail,
 }: HomePageProps) {
-  const featured = products.filter((p) => p.featured).slice(0, 6);
+  const featured = products.filter((p) => p.featured && p.inStock).slice(0, 6);
   const displayFeatured = featured.length > 0 ? featured : products.slice(0, 6);
 
   const trustPillars = [

@@ -408,7 +408,7 @@ const INITIAL_PRODUCTS: StoreProduct[] = [
     "description": "Утончённый пудрово-цветочный аромат с нотами флёрдоранжа, фиалки, ириса и сливочной ванили.",
     "image": "https://images.faberlic.com/imo/transform/profile=w480/product/prod/product/010501-053537/6aa65374.jpg",
     "inStock": true,
-    "featured": false
+    "featured": true
   },
   {
     "id": "prod-15834",

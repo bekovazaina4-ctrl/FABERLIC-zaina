@@ -77,7 +77,7 @@ async function fetchCatalogs(): Promise<LiveCatalog[]> {
         issue: issue ? `${issue[1]}/${issue[2]}` : '',
         dates: dates ? `${dates[1]}–${dates[2]}` : '',
         cover: c.coverUrl,
-        lang: c.kind === 'mainCatalog' ? '' : /[үөң]/i.test(title) ? 'Кыргызча' : 'Русский',
+        lang: c.kind === 'mainCatalog' ? '' : /ден соолук|[үөң]/i.test(title) ? 'Кыргызча' : 'Русский',
       };
     });
   if (list.length === 0) throw new Error('Empty catalog list');
