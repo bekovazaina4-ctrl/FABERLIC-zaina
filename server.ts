@@ -5,6 +5,7 @@ import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import dotenv from 'dotenv';
 import { liveCatalogs, syncCatalog, withLivePrices } from './catalogSync.js';
 import express, { type NextFunction, type Request, type Response } from 'express';
+import { ensureWebhook, handleTelegramUpdate, webhookSecretFor } from './bot.js';
 
 dotenv.config();
 
@@ -555,6 +556,15 @@ async function readLiveStore(): Promise<StoreData> {
   return store;
 }
 
+function getSiteUrl(req?: Request): string {
+  const explicit = process.env.SITE_URL?.trim().replace(/\/$/, '');
+  if (explicit) return explicit;
+  const prod = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (prod) return `https://${prod}`;
+  const host = req?.get('x-forwarded-host') || req?.get('host') || 'localhost:3000';
+  return `${req?.protocol === 'https' || host.includes('vercel.app') ? 'https' : 'http'}://${host}`;
+}
+
 function readStoreFile(): StoreData {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -788,6 +798,10 @@ export function createApp() {
   // Public bootstrap
   app.get('/api/bootstrap', async (_req, res) => {
     const store = await readLiveStore();
+    // Register the bot webhook from the production deployment only.
+    if (process.env.VERCEL_ENV === 'production' && store.telegram.botToken) {
+      await ensureWebhook(store.telegram.botToken, getSiteUrl());
+    }
     const envPass = Boolean(process.env.ADMIN_PASSCODE?.trim());
     res.json({
       products: store.products,
@@ -1291,44 +1305,35 @@ export function createApp() {
     }
   });
 
-  // Telegram Bot Webhook endpoint for customer bot commands
+  // Telegram bot webhook: customer menu, catalog, payment, and relaying
+  // customer questions to the admin chat (see bot.ts).
   app.post('/api/telegram/webhook/:secret', async (req, res) => {
-    const store = readStore();
+    const store = await readLiveStore();
+    const token = store.telegram.botToken;
+    const expected = token ? webhookSecretFor(token) : store.telegram.webhookSecret;
     const secretParam = sanitizeText(req.params.secret, 100);
     const a = Buffer.from(secretParam);
-    const b = Buffer.from(store.telegram.webhookSecret);
-    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    const b = Buffer.from(expected);
+    if (!token || a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
       res.status(403).json({ ok: false });
       return;
     }
-
-    const message = req.body?.message;
-    const chatId = message?.chat?.id;
-    const text = typeof message?.text === 'string' ? message.text.trim() : '';
-
-    if (chatId && store.telegram.botToken && store.telegram.enabled) {
-      let reply =
-        'Добро пожаловать в FABERLIC!\nДоступные команды:\n/catalog — популярные товары\n/register — регистрация консультанта (скидка 20–26%)\n/contact — связь с консультантом в WhatsApp';
-      if (text.startsWith('/catalog')) {
-        const top = store.products
-          .filter((p) => p.inStock)
-          .slice(0, 5)
-          .map((p) => `• ${p.name} (арт. ${p.article}) — ${p.price} сом`)
-          .join('\n');
-        reply = `Избранные позиции каталога FABERLIC:\n\n${top}`;
-      } else if (text.startsWith('/register')) {
-        reply =
-          'Бесплатная регистрация в FABERLIC даёт скидку от 20% до 26%, подарки по Стартовой программе и возможность онлайн-дохода. Оформите заявку на сайте или напишите в WhatsApp: +996 555 207 292.';
-      } else if (text.startsWith('/contact')) {
-        reply =
-          'Персональная консультация FABERLIC:\nWhatsApp: https://wa.me/996555207292\nInstagram: https://www.instagram.com/zaina_bekova/';
+    if (store.telegram.enabled) {
+      try {
+        await handleTelegramUpdate(
+          {
+            token,
+            adminChatId: store.telegram.adminChatId,
+            siteUrl: getSiteUrl(req),
+            products: store.products,
+          },
+          req.body
+        );
+      } catch (err) {
+        console.error('Telegram update failed', err instanceof Error ? err.message : err);
       }
-      await callTelegramApi(store.telegram.botToken, 'sendMessage', {
-        chat_id: chatId,
-        text: reply,
-      }).catch(() => undefined);
     }
-
+    // Always 200 so Telegram does not retry the same update forever.
     res.json({ ok: true });
   });
 
