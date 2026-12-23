@@ -47,14 +47,14 @@ export function ProductDetailModal({
           <X className="h-4 w-4" />
         </button>
 
-        <div className="aspect-[4/3] md:aspect-auto md:h-full bg-[#F5F0E8]">
+        <div className="aspect-[7/10] max-h-[60vh] w-full md:max-h-none md:self-start bg-[#F5F0E8]">
           {!imgError ? (
             <img
               src={product.image}
               alt={product.name}
               referrerPolicy="no-referrer"
               onError={() => setImgError(true)}
-              className="h-full w-full object-cover"
+              className="h-full w-full object-contain"
             />
           ) : (
             <div className="flex h-full min-h-[280px] flex-col items-center justify-center bg-[#F5F0E8] p-8">

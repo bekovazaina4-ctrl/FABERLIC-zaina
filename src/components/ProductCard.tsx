@@ -32,7 +32,7 @@ export function ProductCard({ product, t, onAddToCart, onOpenDetail }: ProductCa
       onClick={() => onOpenDetail(product)}
       className="group cursor-pointer flex flex-col bg-white border border-[#E6DEC8] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_32px_rgba(28,25,23,0.06)]"
     >
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F5F0E8]">
+      <div className="relative aspect-[7/10] w-full overflow-hidden bg-[#F5F0E8]">
         {!imgError ? (
           <img
             src={product.image}

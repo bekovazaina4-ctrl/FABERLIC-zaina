@@ -1,6 +1,7 @@
 import { Search } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { CatalogFlipbook } from '../components/CatalogFlipbook';
+import { OfficialCatalogs } from '../components/OfficialCatalogs';
 import { ProductCard } from '../components/ProductCard';
 import { TranslationBundle } from '../i18n/translations';
 import { CatalogLanguageLinks, LanguageCode, Product, ProductCategory } from '../types';
@@ -73,8 +74,12 @@ export function CatalogPage({
         </p>
       </div>
 
+      <div className="mt-10">
+        <OfficialCatalogs language={language} />
+      </div>
+
       {/* Interactive 5-Language Page-Flipping Catalog */}
-      <div className="mt-8">
+      <div className="mt-12">
         <CatalogFlipbook
           t={t}
           language={language}
