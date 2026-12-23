@@ -598,7 +598,7 @@ export function AdminPage({
                         [lang.code as LanguageCode]: e.target.value,
                       }))
                     }
-                    placeholder={`https://faberlic.com/${lang.code}`}
+                    placeholder={DEFAULT_CATALOG_LINKS[lang.code]}
                     className="h-10 flex-1 border border-[#E6DEC8] bg-[#FDFBF7] px-3.5 text-sm focus:border-[#9A732C] focus:outline-none"
                   />
                   <a

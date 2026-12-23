@@ -1,5 +1,6 @@
 import { ArrowRight, BookOpen, MessageCircle } from 'lucide-react';
 import { GoogleMapEmbed } from '../components/GoogleMapEmbed';
+import { OfficialCatalogs } from '../components/OfficialCatalogs';
 import { ProductCard } from '../components/ProductCard';
 import { HERO_IMAGE, buildWhatsAppUrl } from '../constants';
 import { TranslationBundle } from '../i18n/translations';
@@ -91,6 +92,11 @@ export function HomePage({
           ))}
         </div>
       </section>
+
+      {/* Official digital catalogs */}
+      <div className="mx-auto max-w-[1200px] px-4 md:px-6 py-12">
+        <OfficialCatalogs language={language} />
+      </div>
 
       {/* 2. Featured Collection Grid */}
       <section className="mx-auto max-w-[1200px] px-4 md:px-6 py-12">

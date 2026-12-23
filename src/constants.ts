@@ -5,11 +5,11 @@ export const WHATSAPP_NUMBER_RAW = '996555207292';
 export const INSTAGRAM_URL = 'https://www.instagram.com/zaina_bekova/';
 
 export const DEFAULT_CATALOG_LINKS: CatalogLanguageLinks = {
-  ru: 'https://faberlic.com/ru',
-  ky: 'https://faberlic.com/ky',
-  tr: 'https://faberlic.com/tr',
-  kk: 'https://faberlic.com/kk',
-  uz: 'https://faberlic.com/uz',
+  ru: 'https://faberlic.com/kg/ru/catalogs',
+  ky: 'https://faberlic.com/kg/ky/catalogs',
+  tr: 'https://faberlic.com/tr/tr/catalogs',
+  kk: 'https://faberlic.com/kz/kk/catalogs',
+  uz: 'https://faberlic.com/uz/uz/catalogs',
 };
 
 export const HERO_IMAGE = '/src/assets/images/hero_luxury_faberlic_1796237091107.jpg';
