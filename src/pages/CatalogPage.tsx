@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from 'react';
 import { CatalogFlipbook } from '../components/CatalogFlipbook';
 import { OfficialCatalogs } from '../components/OfficialCatalogs';
 import { ProductCard } from '../components/ProductCard';
+import { PAGE_BANNERS } from '../constants';
 import { TranslationBundle } from '../i18n/translations';
 import { CatalogLanguageLinks, LanguageCode, LiveCatalog, Product, ProductCategory } from '../types';
 
@@ -67,13 +68,25 @@ export function CatalogPage({
 
   return (
     <section className="mx-auto max-w-[1200px] px-4 md:px-6 py-10 md:py-14">
-      <div className="max-w-2xl">
-        <h1 className="font-display text-4xl md:text-5xl font-semibold text-[#1C1917]">
-          {t.catalog.title}
-        </h1>
-        <p className="mt-3 text-sm md:text-base leading-relaxed text-[#57534E]">
-          {t.catalog.subtitle}
-        </p>
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 items-center">
+        <div className="lg:col-span-6">
+          <h1 className="font-display text-4xl md:text-5xl font-semibold text-[#1C1917]">
+            {t.catalog.title}
+          </h1>
+          <p className="mt-3 text-sm md:text-base leading-relaxed text-[#57534E]">
+            {t.catalog.subtitle}
+          </p>
+        </div>
+
+        <div className="lg:col-span-6">
+          <div className="aspect-[12/11] w-full overflow-hidden border border-[#E6DEC8] bg-[#F5F0E8]">
+            <img
+              src={PAGE_BANNERS.catalog}
+              alt="FABERLIC — омолаживающая серия PDRN"
+              className="h-full w-full object-cover"
+            />
+          </div>
+        </div>
       </div>
 
       <div className="mt-10">

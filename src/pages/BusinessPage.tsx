@@ -1,6 +1,6 @@
 import { CheckCircle2, MessageCircle } from 'lucide-react';
 import { FormEvent, useState } from 'react';
-import { CATEGORY_IMAGES, buildWhatsAppUrl } from '../constants';
+import { PAGE_BANNERS, buildWhatsAppUrl } from '../constants';
 import { TranslationBundle } from '../i18n/translations';
 
 interface BusinessPageProps {
@@ -57,11 +57,11 @@ export function BusinessPage({ t }: BusinessPageProps) {
           <p className="mt-5 text-base leading-relaxed text-[#57534E]">{t.business.lead}</p>
         </div>
 
-        <div className="lg:col-span-6">
-          <div className="aspect-[4/3] lg:h-full overflow-hidden border border-[#E6DEC8] bg-[#F5F0E8]">
+        <div className="lg:col-span-6 flex items-center">
+          <div className="aspect-[9/5] w-full overflow-hidden border border-[#E6DEC8] bg-[#F5F0E8]">
             <img
-              src={CATEGORY_IMAGES.perfumery}
-              alt="Бизнес-партнёрство с FABERLIC"
+              src={PAGE_BANNERS.business}
+              alt="FABERLIC — культовые продукты"
               referrerPolicy="no-referrer"
               className="h-full w-full object-cover"
             />

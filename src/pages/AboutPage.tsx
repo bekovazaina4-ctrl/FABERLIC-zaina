@@ -1,5 +1,5 @@
 import { QualityStandards } from '../components/QualityStandards';
-import { CATEGORY_IMAGES } from '../constants';
+import { PAGE_BANNERS } from '../constants';
 import { TranslationBundle } from '../i18n/translations';
 import { LanguageCode, PageRoute } from '../types';
 
@@ -21,11 +21,11 @@ export function AboutPage({ t, language, onNavigate }: AboutPageProps) {
           <p className="mt-5 text-base leading-relaxed text-[#57534E]">{t.about.lead}</p>
         </div>
 
-        <div className="lg:col-span-6">
-          <div className="aspect-[4/3] lg:h-full overflow-hidden border border-[#E6DEC8] bg-[#F5F0E8]">
+        <div className="lg:col-span-6 flex items-center">
+          <div className="aspect-[5/4] w-full overflow-hidden border border-[#E6DEC8] bg-[#F5F0E8]">
             <img
-              src={CATEGORY_IMAGES.skincare}
-              alt="Лаборатория кислородной косметики FABERLIC"
+              src={PAGE_BANNERS.about}
+              alt="FABERLIC — серия It's Collagen"
               referrerPolicy="no-referrer"
               className="h-full w-full object-cover"
             />

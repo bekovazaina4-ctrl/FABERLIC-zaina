@@ -14,6 +14,14 @@ export const DEFAULT_CATALOG_LINKS: CatalogLanguageLinks = {
 
 export const HERO_IMAGE = '/src/assets/images/hero_luxury_faberlic_1796237091107.jpg';
 
+// Баннеры в шапке страниц
+export const PAGE_BANNERS = {
+  home: '/src/assets/images/banner_home_oxygen.jpg',
+  catalog: '/src/assets/images/banner_catalog_pdrn.jpg',
+  about: '/src/assets/images/banner_about_collagen.jpg',
+  business: '/src/assets/images/banner_business_iconic.jpg',
+};
+
 export const CATEGORY_IMAGES: Record<ProductCategory, string> = {
   skincare: '/src/assets/images/cat_skincare_oxygen_1796237092202.jpg',
   perfumery: '/src/assets/images/cat_perfumery_gold_1796237092289.jpg',

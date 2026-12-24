@@ -3,7 +3,7 @@ import { GoogleMapEmbed } from '../components/GoogleMapEmbed';
 import { OfficialCatalogs } from '../components/OfficialCatalogs';
 import { ProductCard } from '../components/ProductCard';
 import { QualityStandards } from '../components/QualityStandards';
-import { HERO_IMAGE, buildWhatsAppUrl } from '../constants';
+import { PAGE_BANNERS, buildWhatsAppUrl } from '../constants';
 import { TranslationBundle } from '../i18n/translations';
 import { LanguageCode, LiveCatalog, PageRoute, Product } from '../types';
 
@@ -72,11 +72,11 @@ export function HomePage({
             </div>
           </div>
 
-          <div className="lg:col-span-6">
-            <div className="relative aspect-[16/10] lg:aspect-auto lg:h-full min-h-[320px] overflow-hidden border border-[#E6DEC8] bg-[#F5F0E8]">
+          <div className="lg:col-span-6 flex items-center">
+            <div className="relative aspect-[3/2] w-full overflow-hidden border border-[#E6DEC8] bg-[#F5F0E8]">
               <img
-                src={HERO_IMAGE}
-                alt="FABERLIC — коллекция кислородной косметики и парфюмерии"
+                src={PAGE_BANNERS.home}
+                alt="FABERLIC — серия «Легендарный кислород»"
                 referrerPolicy="no-referrer"
                 className="h-full w-full object-cover"
               />
