@@ -261,7 +261,7 @@ export default function App() {
                   onOpenDetail={setSelectedProduct}
                 />
               )}
-              {currentPage === 'about' && <AboutPage t={t} onNavigate={navigate} />}
+              {currentPage === 'about' && <AboutPage t={t} language={language} onNavigate={navigate} />}
               {currentPage === 'business' && <BusinessPage t={t} />}
               {currentPage === 'reviews' && (
                 <ReviewsPage

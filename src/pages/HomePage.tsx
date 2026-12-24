@@ -2,6 +2,7 @@ import { ArrowRight, BookOpen, MessageCircle } from 'lucide-react';
 import { GoogleMapEmbed } from '../components/GoogleMapEmbed';
 import { OfficialCatalogs } from '../components/OfficialCatalogs';
 import { ProductCard } from '../components/ProductCard';
+import { QualityStandards } from '../components/QualityStandards';
 import { HERO_IMAGE, buildWhatsAppUrl } from '../constants';
 import { TranslationBundle } from '../i18n/translations';
 import { LanguageCode, LiveCatalog, PageRoute, Product } from '../types';
@@ -145,6 +146,11 @@ export function HomePage({
           ))}
         </div>
       </section>
+
+      {/* Quality standards & certificates */}
+      <div className="mx-auto max-w-[1200px] px-4 md:px-6 py-12">
+        <QualityStandards language={language} />
+      </div>
 
       {/* 3. Brand Story & Business Opportunity Split */}
       <section className="mx-auto max-w-[1200px] px-4 md:px-6 py-14">

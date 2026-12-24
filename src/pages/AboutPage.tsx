@@ -1,13 +1,15 @@
+import { QualityStandards } from '../components/QualityStandards';
 import { CATEGORY_IMAGES } from '../constants';
 import { TranslationBundle } from '../i18n/translations';
-import { PageRoute } from '../types';
+import { LanguageCode, PageRoute } from '../types';
 
 interface AboutPageProps {
   t: TranslationBundle;
+  language: LanguageCode;
   onNavigate: (page: PageRoute) => void;
 }
 
-export function AboutPage({ t, onNavigate }: AboutPageProps) {
+export function AboutPage({ t, language, onNavigate }: AboutPageProps) {
   return (
     <section className="mx-auto max-w-[1200px] px-4 md:px-6 py-10 md:py-14 space-y-16">
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 items-stretch">
@@ -67,6 +69,8 @@ export function AboutPage({ t, onNavigate }: AboutPageProps) {
           ))}
         </div>
       </div>
+
+      <QualityStandards language={language} />
 
       {/* Advantages */}
       <div className="bg-[#F5F0E8] border border-[#E6DEC8] p-8 md:p-10">
